@@ -1,9 +1,3 @@
-"""Pitch contour statistics per sentence, in semitones, from Praat's autocorrelation tracker (parselmouth).
-
-Pitch is tracked in two passes: a wide first pass estimates the speaker's range, a second pass uses limits
-derived from it (the standard way to avoid octave errors without knowing the speaker's sex). Remaining
-octave jumps are folded back, isolated frames dropped, and the contour lightly smoothed.
-"""
 from __future__ import annotations
 
 import numpy as np
@@ -11,8 +5,8 @@ import numpy as np
 from .audio import SAMPLE_RATE
 from .words import Word, sentence_text, sentences
 
-STEP = 0.01  # s
-MIN_VOICED_S = 0.6  # a sentence needs this much voiced speech for stable statistics
+STEP = 0.01
+MIN_VOICED_S = 0.6
 FLAT_RANGE_ST = 5.0
 FLAT_SD_ST = 1.5
 FINAL_MOVE_ST = 2.0
@@ -76,7 +70,6 @@ def _contour(samples: np.ndarray):
 
 
 def _clean(st: np.ndarray) -> np.ndarray:
-    """Fold octave errors toward the local median, drop isolated frames, smooth with a 5-frame median."""
     st = st.copy()
     n = len(st)
     half = 25
@@ -94,7 +87,6 @@ def _clean(st: np.ndarray) -> np.ndarray:
                 break
         if abs(st[i] - ref[i]) > 9:
             st[i] = np.nan
-    # drop voiced runs shorter than 5 frames
     i = 0
     while i < n:
         if np.isnan(st[i]):
@@ -142,7 +134,6 @@ def _sentence(sent: list[Word], speech: list[Word], times, st, hz) -> dict:
 
 
 def _final_movement(times, st, last: Word):
-    """Pitch at the end of the sentence's last word minus the pitch earlier in that word and the one before it."""
     a = last.start - 0.4
     end_mask = (times >= max(last.end - 0.15, last.start)) & (times <= last.end) & ~np.isnan(st)
     before_mask = (times >= a) & (times < max(last.end - 0.15, last.start)) & ~np.isnan(st)

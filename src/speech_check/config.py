@@ -1,8 +1,3 @@
-"""Where models live and how the process is kept offline.
-
-Everything that downloads (model files) happens only in `speech-check setup`; every other
-command runs with the Hugging Face hub forced offline so a recording can never leave the machine.
-"""
 from __future__ import annotations
 
 import os
@@ -20,15 +15,10 @@ LANGUAGES = ("en", "fr")
 
 
 def home() -> Path:
-    """Model cache root: $SPEECH_CHECK_HOME, else ~/.cache/speech-check."""
     return Path(os.environ.get("SPEECH_CHECK_HOME", "~/.cache/speech-check")).expanduser()
 
 
 def configure_environment(*, offline: bool) -> None:
-    """Point the model libraries at our cache; with `offline`, forbid any network access.
-
-    Must run before huggingface_hub or transformers are imported (they read these at import).
-    """
     root = home()
     os.environ["HF_HOME"] = str(root / "hf")
     os.environ["CRISPERWHISPER_CACHE"] = str(root / "crisperwhisper")

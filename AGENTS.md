@@ -10,3 +10,4 @@
   in `reliability.py` without new measurements.
 - Tests: `uv run pytest` needs no models. `-m integration` needs set-up models and a Piper voice.
 - Dependencies are pinned in `uv.lock`; update with `uv lock --upgrade` and rerun the integration test.
+- No comments in code. Names and structure explain it; keep one only when the code cannot be understood without it, or a file header must carry it (licence, tool directive, shebang). Never add a comment that restates a line, narrates a change or describes the setup.

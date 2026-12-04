@@ -1,4 +1,3 @@
-"""The whole pipeline: audio file in, result dict out."""
 from __future__ import annotations
 
 import os

@@ -1,4 +1,3 @@
-"""The word record shared by every analysis step, and how raw ASR tokens are classified."""
 from __future__ import annotations
 
 import re
@@ -13,20 +12,18 @@ _CLAUSE_END = ",;:"
 @dataclass
 class Word:
     index: int
-    text: str  # as the ASR wrote it, punctuation included
+    text: str
     start: float
     end: float
-    confidence: float | None  # ASR probability, 0-1
-    kind: str  # word | filler | cutoff | sound
+    confidence: float | None
+    kind: str
 
     @property
     def norm(self) -> str:
-        """Lower-case letters, apostrophes and inner hyphens only."""
         return normalize(self.text)
 
     @property
     def boundary(self) -> str | None:
-        """'sentence' or 'clause' when the ASR put punctuation after the word."""
         stripped = self.text.rstrip("\"')]”’ ")
         if stripped and stripped[-1] in _SENTENCE_END:
             return "sentence"
@@ -46,7 +43,6 @@ def normalize(text: str) -> str:
 
 
 def classify(raw: str) -> str:
-    """word | filler | cutoff | sound, from one raw token of a verbatim transcript."""
     token = raw.strip()
     bracket = _BRACKETED.match(token.rstrip(".,?!"))
     if bracket:
@@ -66,7 +62,6 @@ def make_word(index: int, raw: str, start: float, end: float, confidence: float 
 
 
 def sentences(words: list[Word]) -> list[list[Word]]:
-    """Split spoken tokens (sounds excluded) into sentences at the ASR's sentence punctuation."""
     out: list[list[Word]] = []
     current: list[Word] = []
     for w in words:

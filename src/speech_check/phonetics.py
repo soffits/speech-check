@@ -1,8 +1,3 @@
-"""Expected phones from espeak-ng, and the phone normalisation shared with the recogniser's label set.
-
-The normalisation tables, near-phone groups and weak-form alternatives are adapted from OpenPronounce
-(MIT, https://github.com/OpenPronounce/OpenPronounce, openpronounce/phones.py); see NOTICE.md.
-"""
 from __future__ import annotations
 
 import re
@@ -14,13 +9,11 @@ _TOKEN_ALIASES = {"th": "t", "kh": "k", "ph": "p", "tʰ": "t", "kʰ": "k", "pʰ"
                   "ai": "aɪ", "ei": "eɪ", "au": "aʊ", "ou": "oʊ"}
 _TONE = re.compile(r"\d")
 
-# Phones espeak and the recogniser use interchangeably, or that no learner should be penalised for.
 _PHONE_MAP = {
     "en": {"ᵻ": "ɪ", "ɐ": "ə", "ɔ": "ɑ", "ɔɹ": "oɹ", "ɜ": "ɚ", "ɾ": "t", "ɫ": "l"},
-    "fr": {"ɛ": "e", "œ": "ø", "ə": "ø", "ɔ": "o"},  # mid-vowel pairs that follow position, not meaning
+    "fr": {"ɛ": "e", "œ": "ø", "ə": "ø", "ɔ": "o"},
 }
 
-# Close phones: substituting one for another is a minor error (voicing, tense/lax, typical L2 approximations).
 NEAR_PHONES = {
     "fr": [{"e", "i"}, {"ø", "y"}, {"ø", "e"}, {"o", "u"}, {"ɑ̃", "ɔ̃"}, {"ɛ̃", "ɑ̃"}, {"ʁ", "r", "ɹ"},
            {"b", "p"}, {"d", "t"}, {"ɡ", "k"}, {"z", "s"}, {"v", "f"}, {"ʒ", "ʃ"}],
@@ -29,7 +22,6 @@ NEAR_PHONES = {
            {"v", "f"}, {"ʒ", "ʃ"}, {"dʒ", "tʃ"}, {"n", "ŋ"}, {"h", "x"}, {"ɹ", "r"}, {"v", "w"}],
 }
 
-# Function words with several accepted pronunciations (phones already normalised).
 ALTERNATES = {
     "en": {"a": [["ə"], ["eɪ"]], "an": [["ə", "n"], ["æ", "n"]], "the": [["ð", "ə"], ["ð", "i"], ["ð", "ɪ"]],
            "to": [["t", "ə"], ["t", "u"]], "of": [["ʌ", "v"], ["ə", "v"]],
@@ -37,7 +29,6 @@ ALTERNATES = {
            "you": [["j", "u"], ["j", "ə"]], "are": [["ɑ", "ɹ"], ["ɚ"]], "was": [["w", "ʌ", "z"], ["w", "ə", "z"]],
            "that": [["ð", "æ", "t"], ["ð", "ə", "t"]], "can": [["k", "æ", "n"], ["k", "ə", "n"]],
            "have": [["h", "æ", "v"], ["h", "ə", "v"]], "or": [["ɑ", "ɹ"], ["ɚ"]]},
-    # schwa elision in French function words ("je suis" -> /ʒsɥi/)
     "fr": {"je": [["ʒ"]], "le": [["l"]], "de": [["d"]], "ne": [["n"]], "ce": [["s"]], "se": [["s"]],
            "me": [["m"]], "te": [["t"]], "que": [["k"]]},
 }
@@ -53,7 +44,6 @@ def normalize_phone(phone: str, lang: str) -> str:
 
 
 def normalize_phones(phones: list[str], lang: str) -> list[str]:
-    """Normalise and collapse immediate repeats ("ɚ ɹ" -> "ɚ", "d d" -> "d")."""
     out: list[str] = []
     for p in phones:
         p = normalize_phone(p, lang)
@@ -82,8 +72,6 @@ def _backend(lang: str):
 
 
 def phones_for_words(words: list[str], lang: str) -> list[list[str]]:
-    """Raw espeak phones for each word (not normalised). The words are phonemised together so
-    connected-speech forms ("a" before a consonant) come out right; a mismatch falls back to word by word."""
     from phonemizer.separator import Separator
 
     if not words:
@@ -98,7 +86,6 @@ def phones_for_words(words: list[str], lang: str) -> list[list[str]]:
 
 
 def syllable_count(raw_phones: list[str], word: str) -> int:
-    """Syllables of a word: its vowel phones, or vowel letter groups when espeak gave no phones."""
     if raw_phones:
         return max(1, sum(1 for p in raw_phones if p and p[0] in _VOWEL_START))
     return max(1, len(_VOWEL_GROUPS.findall(word))) if word else 0

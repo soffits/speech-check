@@ -1,16 +1,10 @@
-"""Fluency measures from word timings: rate, pauses, fillers, repetitions and self-corrections.
-
-Definitions follow the speed and breakdown measures of L2 fluency research (speech rate, articulation
-rate, mean length of run, silent pause frequency and length; silent pause threshold 0.25 s).
-"""
 from __future__ import annotations
 
 from .phonetics import phones_for_words, syllable_count
 from .words import Word, sentences
 
-PAUSE_MIN = 0.25  # s: gaps at least this long count as silent pauses
-LONG_PAUSE = 0.6  # s
-# Words that cannot end a clause: a pause after one is inside a phrase even if the ASR wrote a full stop.
+PAUSE_MIN = 0.25
+LONG_PAUSE = 0.6
 _DANGLING = {
     "en": {"a", "an", "the", "to", "of", "in", "on", "at", "for", "with", "from", "by", "and", "but", "or", "so",
            "because", "that", "which", "who", "if", "when", "as", "my", "your", "his", "her", "our", "their", "is",
@@ -117,7 +111,6 @@ def _count_by(pauses: list[dict], key: str) -> dict:
 
 
 def _runs(spoken: list[Word], content: list[Word], raw: list[list[str]]) -> list[dict]:
-    """Stretches of speech between silent pauses; fillers inside a run belong to it but add no syllables."""
     syll_of = {id(w): syllable_count(p, w.norm) for w, p in zip(content, raw)}
     runs, cur = [], {"words": 0, "syllables": 0}
     for i, w in enumerate(spoken):
@@ -134,7 +127,6 @@ def _runs(spoken: list[Word], content: list[Word], raw: list[list[str]]) -> list
 
 
 def _repetitions(spoken: list[Word]) -> dict:
-    """Immediately repeated words or phrases (fillers in between are skipped): "I I", "to like to like"."""
     toks = [w for w in spoken if w.kind in ("word", "cutoff")]
     items, i = [], 0
     while i < len(toks):
@@ -160,7 +152,6 @@ def _repetitions(spoken: list[Word]) -> dict:
 
 
 def _self_corrections(spoken: list[Word], lang: str) -> dict:
-    """Cut-off words that are restarted ("th- Thursday") and explicit repair phrases ("I mean")."""
     items = []
     for i, w in enumerate(spoken):
         if w.kind == "cutoff":

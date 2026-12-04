@@ -1,7 +1,3 @@
-"""Real models end to end. Skipped unless the models are set up and a Piper voice is available.
-
-Run with: SPEECH_CHECK_HOME=<cache> SPEECH_CHECK_VOICES=<dir with en_US-amy-medium.onnx> pytest -m integration
-"""
 import os
 from pathlib import Path
 

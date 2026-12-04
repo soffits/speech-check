@@ -2,7 +2,6 @@ from speech_check import fluency
 
 
 def speech(mk):
-    # "I went to the store. [UM] Then I I went home" with controlled gaps
     return mk([
         ("I", 0.0, 0.2), ("went", 0.2, 0.5), ("to", 0.5, 0.6), ("the", 0.6, 0.7), ("store.", 0.7, 1.2),
         ("[UM]", 2.4, 2.7),
@@ -13,7 +12,7 @@ def speech(mk):
 def test_rates_and_counts(mk):
     f = fluency.analyze(speech(mk), duration=5.0, lang="en")
     assert f["available"]
-    assert f["words"] == 10  # the cut-off 'th-' is not counted as a word
+    assert f["words"] == 10
     assert f["fillers"]["count"] == 1
     assert f["speaking_span_s"] == 4.4
     assert f["speech_rate_wpm"] == round(10 / (4.4 / 60), 1)

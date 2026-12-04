@@ -1,16 +1,3 @@
-"""Phone-level pronunciation hints.
-
-For each spoken word we know which phones espeak-ng expects (from the ASR transcript, or from a given
-reference text in read-aloud mode) and which phones the wav2vec2 recogniser actually heard. The two are
-aligned per audio segment; each expected phone also gets a CTC forced-alignment region in which its
-posterior is measured (a goodness-of-pronunciation style plausibility). A wrong phone is only reported
-with high confidence when the expected phone was also implausible where it should have been.
-
-The confidence logic (near-phone costs, final-phone discounts, plausibility scaling, thresholds) is
-adapted from OpenPronounce (MIT), which was benchmarked on read speech; see NOTICE.md. What is new here:
-free speech (expected phones come from the transcript), fillers and cut-off words masked out of the audio
-before decoding, forced-alignment regions for the plausibility, and repeated-pattern aggregation.
-"""
 from __future__ import annotations
 
 import difflib
@@ -25,15 +12,15 @@ from .phone_model import FRAME_SECONDS, PhoneModel
 from .phonetics import (ALTERNATES, normalize_phone, normalize_phones, phones_for_words, substitution_cost)
 from .words import Word, normalize
 
-REPORT_CONFIDENCE = 0.5  # a word is reported when its summed phone error confidences reach this
+REPORT_CONFIDENCE = 0.5
 NEAR_COST = 0.5
 FINAL_EXTRA_COST = 0.25
 FINAL_DELETION_COST = 0.5
 PLAUSIBLE_POSTERIOR = 0.2
 LIKELY_WORD_CONFIDENCE = 0.9
 PATTERN_PHONE_CONFIDENCE = 0.5
-CONTEXT_FREE_MIN_PHONES = 3  # shorter words are too unreliable out of context
-CONTEXT_FREE_WEIGHT = 0.8  # the context-free check is noisier than the in-context decode
+CONTEXT_FREE_MIN_PHONES = 3
+CONTEXT_FREE_WEIGHT = 0.8
 CONTEXT_FREE_PAD_S = 0.03
 CONTEXT_FREE_GAP_S = 0.3
 SEGMENT_MAX_S = 22.0
@@ -43,10 +30,10 @@ SEGMENT_GAP_S = 0.3
 
 @dataclass
 class Target:
-    word: str  # shown word
-    expected: str  # normalised text whose phones are expected
+    word: str
+    expected: str
     asr: Word
-    replaced: bool = False  # read-aloud: the speaker said a different word (a text-level error, not a sound error)
+    replaced: bool = False
 
 
 def analyze(samples: np.ndarray, words: list[Word], lang: str, model: PhoneModel, reference: str | None = None) -> dict:
@@ -87,8 +74,6 @@ def analyze(samples: np.ndarray, words: list[Word], lang: str, model: PhoneModel
     return out
 
 
-# ---- targets and segments -------------------------------------------------------------------------
-
 def _plan_targets(words: list[Word], reference: str | None) -> tuple[list[Target], dict | None]:
     spoken = [w for w in words if w.kind == "word" and w.norm]
     if not reference:
@@ -128,7 +113,6 @@ def _bare(text: str) -> str:
 
 
 def _segments(words: list[Word]) -> list[list[Word]]:
-    """Cut the token stream at pauses so each piece is at most ~22 s (wav2vec2 memory is quadratic in length)."""
     out, cur = [], []
     for i, w in enumerate(words):
         cur.append(w)
@@ -144,8 +128,6 @@ def _segments(words: list[Word]) -> list[list[Word]]:
     return out
 
 
-# ---- per-segment analysis -------------------------------------------------------------------------
-
 def _token_groups(vocab: tuple[str, ...], lang: str) -> dict[str, list[int]]:
     groups: dict[str, list[int]] = {}
     for i, tok in enumerate(vocab):
@@ -160,7 +142,7 @@ def _analyze_segment(samples, segment, target_by_asr, lang, model, groups) -> di
     t1 = min(segment[-1].end + 0.2, len(samples) / SAMPLE_RATE)
     lp = model.log_probs(samples[int(t0 * SAMPLE_RATE): int(t1 * SAMPLE_RATE)]).copy()
     n_frames = lp.shape[0]
-    for w in segment:  # fillers, cut-offs, laughs and unmatched words are not assessed: silence them
+    for w in segment:
         if w.index not in target_by_asr:
             a = max(int((w.start - t0) / FRAME_SECONDS), 0)
             b = min(int(np.ceil((w.end - t0) / FRAME_SECONDS)), n_frames)
@@ -232,7 +214,6 @@ def _emissions(lp, blank, groups, phones) -> np.ndarray:
 
 
 def _regions(spans, n_frames) -> list[tuple[int, int]]:
-    """Each phone's span widened to the midpoints between neighbours, so blanks around it count as its own."""
     regions = []
     for k, (a, b) in enumerate(spans):
         left = a if k == 0 else (spans[k - 1][1] + a) // 2
@@ -242,7 +223,6 @@ def _regions(spans, n_frames) -> list[tuple[int, int]]:
 
 
 def _align(expected: list[str], heard: list[str]) -> list[set[int]]:
-    """Map every expected phone index to the heard phone indices it lines up with (insertions go to the previous phone)."""
     alignment: list[set[int]] = [set() for _ in expected]
     for op in Levenshtein.opcodes(expected, heard):
         tag, i1, i2, j1, j2 = op.tag, op.src_start, op.src_end, op.dest_start, op.dest_end
@@ -263,7 +243,6 @@ def _align(expected: list[str], heard: list[str]) -> list[set[int]]:
 
 
 def _pronunciations(word: str, expected: list[str], previous_last: str | None, lang: str) -> list[list[str]]:
-    """The expected phones, accepted alternatives, and the merged form when two words share a boundary phone."""
     cands = [list(expected)] + [normalize_phones(a, lang) for a in ALTERNATES.get(lang, {}).get(word, [])]
     if previous_last is not None and len(expected) > 1 and expected[0] == previous_last:
         cands.append(list(expected[1:]))
@@ -279,7 +258,6 @@ def _peak(lp, groups, phone, region) -> float:
 
 
 def _phone_reports(candidate, actual, lp, groups, word_region, per_phone_region, lang) -> list[dict]:
-    """One report per expected phone: what was heard there and how sure we are it is wrong (0 for a correct phone)."""
     local = _align(candidate, actual)
     last = len(candidate) - 1
     reports = []
@@ -302,14 +280,6 @@ def _phone_reports(candidate, actual, lp, groups, word_region, per_phone_region,
 
 
 def _context_free_check(samples, reports, model, groups, lang) -> None:
-    """Second opinion without context.
-
-    The recogniser's transformer layers restore sounds that are plausible in context ("I sink" is heard
-    as "I think"), which hides exactly the substitutions learners make. So each content word is also cut
-    out, separated from its neighbours by silence, and decoded alone. That decode is noisier (it
-    misfires on short words and at word edges), so it only adds evidence: a phone's error confidence is
-    the larger of the two, and the isolated one is weighted down.
-    """
     eligible = [r for r in reports if len(r["expected"]) >= CONTEXT_FREE_MIN_PHONES and r["candidate"] == r["expected"]]
     gap = np.zeros(int(CONTEXT_FREE_GAP_S * SAMPLE_RATE), dtype=np.float32)
     batch: list[tuple[dict, int, int]] = []
@@ -346,12 +316,12 @@ def _merge_isolated(rep: dict, lp: np.ndarray, model, groups, lang) -> None:
     last = len(iso) - 1
     changed = False
     for k, (g, i) in enumerate(zip(rep["phones"], iso)):
-        if not i["heard"] and k in (0, last):  # an edge phone missing out of context is usually clipping
+        if not i["heard"] and k in (0, last):
             continue
-        if g["expected"] in i["heard"].split():  # heard among extra sounds: spill from the word's edges, not a substitution
+        if g["expected"] in i["heard"].split():
             continue
         sounds = i["heard"].split()
-        if len(sounds) > 1 and k in (0, last):  # keep the sound at the word's inside edge, drop the spill
+        if len(sounds) > 1 and k in (0, last):
             i["heard"] = sounds[-1] if k == 0 else sounds[0]
         weighted = i["error_confidence"] * CONTEXT_FREE_WEIGHT
         if weighted > g["error_confidence"]:
@@ -361,8 +331,6 @@ def _merge_isolated(rep: dict, lp: np.ndarray, model, groups, lang) -> None:
         rep["edits"] = sum(p["error_confidence"] for p in rep["phones"])
         rep["context_free_heard"] = " ".join(actual)
 
-
-# ---- flags, patterns and output -------------------------------------------------------------------
 
 def _set_flag(rep: dict, repeated: set, lang: str) -> None:
     n = len(rep["expected"])
@@ -377,7 +345,6 @@ def _set_flag(rep: dict, repeated: set, lang: str) -> None:
 
 
 def _patterns(reports: list[dict]) -> list[dict]:
-    """Group confident phone errors by (expected -> heard) across words; repeats are the trustworthy signal."""
     found: dict[tuple[str, str], list[str]] = {}
     for rep in reports:
         if rep["target"].replaced:

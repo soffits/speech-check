@@ -9,7 +9,7 @@ def test_classify_tokens():
     assert classify("[laughter]") == "sound"
     assert classify("th-") == "cutoff"
     assert classify("Thursday.") == "word"
-    assert classify("-") == "word"  # a lone dash is not a cut-off word
+    assert classify("-") == "word"
 
 
 def test_normalize_keeps_apostrophes_and_accents():

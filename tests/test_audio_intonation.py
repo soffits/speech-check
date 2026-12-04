@@ -10,7 +10,6 @@ SR = 16000
 
 
 def tone(freqs_hz, seconds_each=0.5):
-    """Voiced-like signal: harmonic-rich pulses at the given pitches, one after another."""
     out = []
     for f in freqs_hz:
         t = np.arange(int(SR * seconds_each)) / SR
@@ -59,6 +58,6 @@ def test_flat_vs_varied_pitch(mk):
 
 def test_octave_cleaning_folds_jumps():
     st = np.zeros(120)
-    st[50:60] = 12.0  # a one-octave error in the middle of a steady voice
+    st[50:60] = 12.0
     cleaned = intonation._clean(st)
     assert np.nanmax(np.abs(cleaned)) < 3

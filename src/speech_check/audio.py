@@ -1,4 +1,3 @@
-"""Decoding any ffmpeg-readable file to 16 kHz mono float samples, plus recording-quality checks."""
 from __future__ import annotations
 
 import json
@@ -17,8 +16,8 @@ class AudioError(RuntimeError):
 
 @dataclass
 class Audio:
-    samples: np.ndarray  # float32 mono, SAMPLE_RATE
-    source: dict  # codec / sample rate / channels of the input file, when ffprobe is available
+    samples: np.ndarray
+    source: dict
 
     @property
     def duration(self) -> float:
@@ -57,7 +56,6 @@ def _probe(path: str) -> dict:
 
 
 def quality(samples: np.ndarray) -> dict:
-    """Level, clipping and a rough signal-to-noise estimate from 20 ms frame energies."""
     frame = SAMPLE_RATE // 50
     n = len(samples) // frame
     rms = np.sqrt(np.mean(samples[: n * frame].reshape(n, frame) ** 2, axis=1) + 1e-12)

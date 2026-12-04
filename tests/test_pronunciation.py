@@ -27,7 +27,7 @@ def test_free_speech_targets_skip_fillers(mk):
 
 def test_segments_cut_at_pauses(mk):
     spec, t = [], 0.0
-    for i in range(30):  # 30 words of 0.5 s with a 0.4 s pause after each
+    for i in range(30):
         spec.append((f"w{i}", t, t + 0.5))
         t += 0.9
     segs = pr._segments(mk(spec))

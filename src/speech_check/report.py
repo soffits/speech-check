@@ -1,4 +1,3 @@
-"""The short human-readable summary of a result."""
 from __future__ import annotations
 
 _LEVEL = {"high": "high", "medium": "medium", "low": "low", "very_low": "very low"}

@@ -4,7 +4,6 @@ from speech_check.ctc import forced_align, greedy_decode
 
 
 def emissions(path, n_cols):
-    """Frame-wise one-hot-ish log emissions for a path of column ids."""
     e = np.full((len(path), n_cols), np.log(0.01))
     for t, c in enumerate(path):
         e[t, c] = np.log(0.96)
@@ -12,7 +11,6 @@ def emissions(path, n_cols):
 
 
 def test_forced_align_recovers_spans():
-    # columns: 0 blank, 1 'a', 2 'b'; path a a _ b b b
     e = emissions([1, 1, 0, 2, 2, 2], 3)
     assert forced_align(e, ["a", "b"]) == [(0, 2), (3, 6)]
 
@@ -20,7 +18,7 @@ def test_forced_align_recovers_spans():
 def test_forced_align_repeated_label_needs_blank():
     e = emissions([1, 0, 2], 3)
     assert forced_align(e, ["a", "a"]) == [(0, 1), (2, 3)]
-    assert forced_align(emissions([1, 1], 3), ["a", "a"]) is None  # too short for a doubled label
+    assert forced_align(emissions([1, 1], 3), ["a", "a"]) is None
 
 
 def test_forced_align_too_short_and_empty():

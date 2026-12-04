@@ -1,4 +1,3 @@
-"""How far each signal can be trusted. These notes travel with every result."""
 from __future__ import annotations
 
 

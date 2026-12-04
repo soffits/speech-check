@@ -1,4 +1,3 @@
-"""The wav2vec2 phone recogniser: audio in, frame-wise phone log-posteriors out."""
 from __future__ import annotations
 
 import json
@@ -30,7 +29,6 @@ class PhoneModel:
         self.blank = vocab["<pad>"]
 
     def log_probs(self, samples: np.ndarray) -> np.ndarray:
-        """(frames, vocab) log-posteriors, 20 ms per frame."""
         torch = self._torch
         x = np.asarray(samples, dtype=np.float32)
         min_len = int(0.4 * SAMPLE_RATE)

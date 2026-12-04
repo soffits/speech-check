@@ -1,4 +1,3 @@
-"""Command line: analyze, setup, doctor, schema."""
 from __future__ import annotations
 
 import argparse
@@ -16,7 +15,6 @@ def main(argv: list[str] | None = None) -> int:
     if not getattr(args, "command", None):
         parser.print_help()
         return 2
-    # Only `setup` may touch the network; every other command is forced offline before any model library loads.
     config.configure_environment(offline=args.command != "setup")
     return {"analyze": _analyze, "setup": _setup, "doctor": _doctor, "schema": _schema}[args.command](args)
 
@@ -98,7 +96,7 @@ def _doctor(args) -> int:
         try:
             detail = fn()
             print(f"ok    {name}" + (f": {detail}" if detail else ""))
-        except Exception as exc:  # report every failing prerequisite, not just the first
+        except Exception as exc:
             ok = False
             print(f"FAIL  {name}: {exc}")
 
