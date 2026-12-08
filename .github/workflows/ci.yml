@@ -21,6 +21,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Install from the lockfile
         run: uv sync --locked
       - name: Tests
